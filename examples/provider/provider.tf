@@ -23,6 +23,11 @@ resource "rpaas_autoscale" "be_autoscale" {
   max_replicas = 40
 
   target_cpu_utilization_percentage = 60
+
+  scale_down {
+    stabilization_window_seconds = 300
+    units_policy_value           = 2
+  }
 }
 
 resource "rpaas_certificate" "be_custom_certificate" {

@@ -22,6 +22,12 @@ resource "rpaas_autoscale" "example" {
   target_cpu_utilization_percentage = 50
   target_requests_per_second        = 500
 
+  scale_down {
+    stabilization_window_seconds = 300
+    units_policy_value           = 2
+    percent_policy_value         = 10
+  }
+
   scheduled_window {
     min_replicas = 5
     start        = "00 20 * * 2"
@@ -42,6 +48,7 @@ resource "rpaas_autoscale" "example" {
 
 ### Optional
 
+- `scale_down` (Block List, Max: 1) Scale-down behavior configuration for the autoscaler. (see [below for nested schema](#nestedblock--scale_down))
 - `scheduled_window` (Block List) Scheduled windows are recurring (or not) time windows where the instance can scale in/out your min replicas regardless of traffic or resource utilization. (see [below for nested schema](#nestedblock--scheduled_window))
 - `target_cpu_utilization_percentage` (Number) Target average CPU utilization (represented as a percentage of requested CPU) over all the pods.
 - `target_requests_per_second` (Number) Target average of HTTP requests per second over the serving pods
@@ -49,6 +56,16 @@ resource "rpaas_autoscale" "example" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+
+<a id="nestedblock--scale_down"></a>
+### Nested Schema for `scale_down`
+
+Optional:
+
+- `percent_policy_value` (Number) Scale-down policy value using Percent over a fixed 60-second period.
+- `stabilization_window_seconds` (Number) The number of seconds for which past recommendations should be considered while scaling down.
+- `units_policy_value` (Number) Scale-down policy value using Pods over a fixed 60-second period.
+
 
 <a id="nestedblock--scheduled_window"></a>
 ### Nested Schema for `scheduled_window`

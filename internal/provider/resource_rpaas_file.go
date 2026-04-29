@@ -165,14 +165,14 @@ func resourceRpaasFileRead(ctx context.Context, d *schema.ResourceData, meta int
 			FileName: filename,
 		})
 		if nerr != nil {
-			return nil, err
+			return nil, nerr
 		}
 
 		rpaasFile = f
 		return nil, nil
 	})
 
-	if rpaas_client.IsNotFoundError(err) {
+	if isNotFoundError(err) {
 		d.SetId("")
 		return nil
 	}

@@ -6,6 +6,7 @@ package provider
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -18,6 +19,7 @@ import (
 func TestAccRpaasAutoscale(t *testing.T) {
 	server, _ := setupTestRpaasServer(t)
 	defer server.Stop()
+	os.Setenv("TF_ACC", "1")
 
 	resourceName := "rpaas_autoscale.my-rpaas"
 
@@ -30,7 +32,7 @@ resource "rpaas_autoscale" "my-rpaas" {
   service_name = "rpaasv2"
   instance     = "my-rpaas"
 
-  min_replicas = 0
+  min_replicas = 1
   max_replicas = 10
 
   scale_down {
@@ -56,7 +58,7 @@ resource "rpaas_autoscale" "my-rpaas" {
 					resource.TestCheckResourceAttr(resourceName, "id", "rpaasv2::my-rpaas"),
 					resource.TestCheckResourceAttr(resourceName, "service_name", "rpaasv2"),
 					resource.TestCheckResourceAttr(resourceName, "instance", "my-rpaas"),
-					resource.TestCheckResourceAttr(resourceName, "min_replicas", "0"),
+					resource.TestCheckResourceAttr(resourceName, "min_replicas", "1"),
 					resource.TestCheckResourceAttr(resourceName, "max_replicas", "10"),
 					resource.TestCheckResourceAttr(resourceName, "scale_down.#", "1"),
 					resource.TestCheckResourceAttr(resourceName, "scale_down.0.stabilization_window_seconds", "300"),
@@ -78,7 +80,58 @@ resource "rpaas_autoscale" "my-rpaas" {
   service_name = "rpaasv2"
   instance     = "my-rpaas"
 
-  min_replicas = 0
+  min_replicas = 1
+  max_replicas = 10
+
+  scale_down {
+    stabilization_window_seconds = 300
+    units_policy_value           = 2
+  }
+
+  scheduled_window {
+    min_replicas = 1
+    start        = "00 08 * * 1-5"
+    end          = "00 20 * * 1-5"
+  }
+
+  scheduled_window {
+    min_replicas = 10
+    start        = "00 19 * * 0"
+    end          = "00 01 * * 1"
+  }
+}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccResourceExists(resourceName),
+					func(s *terraform.State) error {
+						t.Logf("step2 attrs: %#v", s.RootModule().Resources[resourceName].Primary.Attributes)
+						return nil
+					},
+					resource.TestCheckResourceAttr(resourceName, "id", "rpaasv2::my-rpaas"),
+					resource.TestCheckResourceAttr(resourceName, "service_name", "rpaasv2"),
+					resource.TestCheckResourceAttr(resourceName, "instance", "my-rpaas"),
+					resource.TestCheckResourceAttr(resourceName, "min_replicas", "1"),
+					resource.TestCheckResourceAttr(resourceName, "max_replicas", "10"),
+					resource.TestCheckResourceAttr(resourceName, "scale_down.#", "1"),
+					resource.TestCheckResourceAttr(resourceName, "scale_down.0.stabilization_window_seconds", "300"),
+					resource.TestCheckResourceAttr(resourceName, "scale_down.0.units_policy_value", "2"),
+					resource.TestCheckNoResourceAttr(resourceName, "scale_down.0.percent_policy_value"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.#", "2"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.0.min_replicas", "1"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.0.start", "00 08 * * 1-5"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.0.end", "00 20 * * 1-5"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.1.min_replicas", "10"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.1.start", "00 19 * * 0"),
+					resource.TestCheckResourceAttr(resourceName, "scheduled_window.1.end", "00 01 * * 1"),
+				),
+			},
+
+			{
+				Config: `
+resource "rpaas_autoscale" "my-rpaas" {
+  service_name = "rpaasv2"
+  instance     = "my-rpaas"
+
+  min_replicas = 1
   max_replicas = 10
 
   scheduled_window {
